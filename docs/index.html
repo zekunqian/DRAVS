@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DRAVS: Directional Visual Reward Learning with Adaptive View Selection</title>
+  <meta name="description" content="DRAVS learns which camera views to use for reinforcement learning and rewards changes in visual scores. Compare robot policies on HumanoidBench and MetaWorld.">
+  <meta name="citation_title" content="DRAVS: Directional Visual Reward Learning with Adaptive View Selection">
+  <meta name="citation_author" content="Qian, Zekun">
+  <meta name="citation_author" content="Han, Ruize">
+  <meta name="citation_author" content="Feng, Wei">
+  <meta name="citation_author" content="Hou, Junhui">
+  <meta name="citation_conference_title" content="International Conference on Learning Representations">
+  <meta name="citation_publication_date" content="2027">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="icon" href="media/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body id="top">
+  <div class="bar">
+    <nav class="wide" aria-label="Page sections">
+      <a class="brand" href="#top"><img src="media/mark.svg" width="36" height="31" alt="">DRAVS</a>
+      <span class="venue">ICLR 2027</span>
+      <button class="menu" aria-expanded="false" aria-controls="links" aria-label="Toggle navigation" hidden>
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+      </button>
+      <div id="links">
+        <a href="#abstract">Abstract</a>
+        <a href="#method">Method</a>
+        <a href="#training">Training</a>
+        <a href="#results">Results</a>
+        <a href="#videos">Rollouts</a>
+        <a href="#citation">BibTeX</a>
+      </div>
+    </nav>
+  </div>
+
+  <header id="overview" class="wide">
+    <h1>DRAVS: Directional Visual Reward Learning<br> with Adaptive View Selection</h1>
+    <p class="authors">
+      <span>Zekun Qian<sup>1,3</sup></span>
+      <span>Ruize Han<sup>2</sup></span>
+      <span>Wei Feng<sup>1</sup></span>
+      <span>Junhui Hou<sup>3*</sup></span>
+    </p>
+    <p class="affiliations">
+      <a href="https://www.tju.edu.cn/"><sup>1</sup>Tianjin University</a>
+      <a href="https://www.suat-sz.edu.cn/"><sup>2</sup>Shenzhen University of Advanced Technology</a>
+      <a href="https://www.cityu.edu.hk/"><sup>3</sup>City University of Hong Kong</a>
+    </p>
+    <p class="note"><sup>*</sup>Corresponding author</p>
+
+    <div class="resources">
+      <a class="paper-link" href="https://openreview.net/forum?id=aSdJoe4JB5" target="_blank" rel="noopener noreferrer"
+         aria-label="Read the paper on OpenReview (opens in a new tab)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H5v20h14V7zM14 2v6h5M8.5 12h7M8.5 16h7"/></svg>
+        Read the paper
+        <svg class="external" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg>
+      </a>
+      <button class="code-status" type="button" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16"/></svg>
+        Code <span>Coming soon</span>
+      </button>
+    </div>
+
+    <figure class="teaser" aria-label="Policy previews" data-policy="dravs">
+      <div class="film">
+        <a href="#stair" aria-label="Compare policies on Stair">
+          <video muted playsinline loop preload="none" poster="media/stair/poster.jpg" aria-hidden="true">
+            <source src="media/stair/az90.mp4" type="video/mp4">
+            <source src="media/stair/az90.webm" type="video/webm">
+          </video>
+          <span>Stair</span>
+        </a>
+        <a href="#hammer" aria-label="Compare policies on Hammer">
+          <video muted playsinline loop preload="none" poster="media/hammer/poster.jpg" aria-hidden="true">
+            <source src="media/hammer/az150.mp4" type="video/mp4">
+            <source src="media/hammer/az150.webm" type="video/webm">
+          </video>
+          <span>Hammer</span>
+        </a>
+        <a href="#slide-support" aria-label="Compare policies on Slide">
+          <video muted playsinline loop preload="none" poster="media/slide-support/poster.jpg" aria-hidden="true">
+            <source src="media/slide-support/az90.mp4" type="video/mp4">
+            <source src="media/slide-support/az90.webm" type="video/webm">
+          </video>
+          <span>Slide</span>
+        </a>
+        <a href="#shelf-place" aria-label="Compare policies on Shelf-place">
+          <video muted playsinline loop preload="none" poster="media/shelf-place/poster.jpg" aria-hidden="true">
+            <source src="media/shelf-place/az120.mp4" type="video/mp4">
+            <source src="media/shelf-place/az120.webm" type="video/webm">
+          </video>
+          <span>Shelf-place</span>
+        </a>
+      </div>
+      <figcaption>
+        <button class="reel-toggle play" aria-label="Play previews" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 3v18l15-9Z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+        </button>
+        <span class="reel-label">DRAVS policies on HumanoidBench and MetaWorld</span>
+        <span class="policies" role="group" aria-label="Preview policy" hidden>
+          <button type="button" data-policy="mvr" aria-pressed="false">MVR</button>
+          <button type="button" data-policy="dravs" aria-pressed="true">DRAVS</button>
+        </span>
+        <span class="reel-hint" hidden>Switch policies at the same time step</span>
+        <a href="#videos">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg>
+          <span><span class="long-label">Compare all </span><span class="short-label">All </span>8 tasks</span>
+        </a>
+      </figcaption>
+    </figure>
+  </header>
+
+  <main>
+    <section id="abstract" class="measure split">
+      <div>
+        <h2>Abstract</h2>
+        <p>A camera can hide the contact that decides whether a robot succeeds. Even with a clear view, a reward based on the starting state gives the same visual feedback whether the robot pushes a block toward its target or away from it.</p>
+        <p>DRAVS learns which cameras to use for each task and rewards the <strong>change in visual score</strong> across an action. This helps policies retain earlier gains as training continues. Compared with <a href="#ref-mvr">MVR</a>, DRAVS improves mean success from 54% to 69% on MetaWorld CW10 and mean return from 616.9 to 836.3 on HumanoidBench H1.</p>
+      </div>
+      <figure class="push">
+        <div class="outcomes" role="group" aria-label="Push trial" hidden>
+          <button type="button" aria-pressed="true" data-outcome="failure">Failed push</button>
+          <button type="button" aria-pressed="false" data-outcome="success">Successful push</button>
+        </div>
+        <div class="angles">
+          <div><img src="media/push/view-0.png" alt="The red block stops short of the green target." width="378" height="307"><span>0° view · selected</span></div>
+          <div><img src="media/push/view-90.png" alt="The robot base obscures the block and the target." width="378" height="307"><span>90° view</span></div>
+        </div>
+        <figcaption aria-live="polite"><span>At 0°, the red block stops short of the green target. At 90°, the robot’s base hides both.</span></figcaption>
+      </figure>
+    </section>
+
+    <section id="method" class="tint">
+      <div class="measure">
+        <h2>How DRAVS works</h2>
+        <p class="intro">A vision-language model ranks video clips against the task description. We train a state scorer on those rankings, then use it to reward progress without querying the vision-language model at every step.</p>
+        <figure id="framework">
+          <a class="diagram" href="media/framework.png" target="_blank" rel="noopener" aria-label="Open the full DRAVS framework in a new tab">
+            <img src="media/framework.png" width="3020" height="1170" alt="The left panel shows how DRAVS compares camera views to select training clips. On the right, a shared scorer evaluates consecutive states and supplies a signed reward for policy learning.">
+          </a>
+        </figure>
+        <div class="components">
+          <div>
+            <a class="detail-figure" href="media/framework.png" target="_blank" rel="noopener" aria-label="View the full diagram of camera selection and reward learning">
+              <svg viewBox="0 0 1767 1170" aria-hidden="true"><image href="media/framework.png" width="3020" height="1170"/></svg>
+            </a>
+            <h3>Budgeted relative view selection</h3>
+            <p>DRAVS scores one view per video segment. For up to 5% of segments it also scores a second view of the same motion. The score difference guides future camera choices, with priority given to promising or rarely compared views.</p>
+          </div>
+          <div>
+            <a class="detail-figure" href="media/framework.png" target="_blank" rel="noopener" aria-label="View the full diagram of camera selection and reward learning">
+              <svg viewBox="1767 0 1253 1170" aria-hidden="true"><image href="media/framework.png" width="3020" height="1170"/></svg>
+            </a>
+            <h3>Direction-aware visual reward</h3>
+            <p>A single scorer, held fixed during each phase of policy learning, evaluates the states before and after an action. We add the weighted difference to the task reward. A higher score earns a bonus, a lower score incurs a penalty, and no change adds zero.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="measure" id="training">
+      <h2>Retaining progress late in training</h2>
+      <div class="retention">
+        <div>
+          <h3>Changing only the reward</h3>
+          <p>On MetaWorld Push, success peaks midway through training and then falls with a state-wise reward (SAVR). With a direction-aware reward (DAVR), the policy keeps improving. Both runs sample cameras uniformly.</p>
+        </div>
+        <figure class="push-curves">
+          <a href="media/push/training.png" target="_blank" rel="noopener" aria-label="Open the two Push training curves at full size">
+            <img src="media/push/training.png" width="1801" height="592" alt="On Push, success with SAVR falls after its peak. With DAVR, success continues to rise through one million steps.">
+            <!-- On narrow screens, repeat the shared y axis next to the second panel. -->
+            <svg class="stacked" viewBox="0 0 925 592" aria-hidden="true"><image href="media/push/training.png" width="1801" height="592"/></svg>
+            <svg class="stacked" viewBox="0 0 925 592" aria-hidden="true">
+              <svg width="125" height="592" viewBox="0 0 125 592"><image href="media/push/training.png" width="1801" height="592"/></svg>
+              <svg x="125" width="800" height="592" viewBox="982 0 800 592"><image href="media/push/training.png" width="1801" height="592"/></svg>
+            </svg>
+          </a>
+        </figure>
+      </div>
+      <p class="finding">Across the five hardest CW10 tasks, success fell by <strong>9 percentage points with SAVR</strong> and <strong>1 point with DAVR</strong> on average from peak to final evaluation. Both used uniform views and a visual reward weight of 0.1.</p>
+      <div class="hard-five">
+        <div class="chart-title">
+          <h3>Success rates on Hard-5 during training</h3>
+          <div class="key"><span>MVR</span><span>DRAVS</span></div>
+        </div>
+        <p>On Hammer and Push, our MVR reproduction loses much of its early improvement. With both components enabled, DRAVS retains those gains. The gap is smaller on Stick-pull and Push-back. The curves nearly overlap on Shelf-place.</p>
+        <figure>
+          <a class="panels" href="media/learning-curves.svg" target="_blank" rel="noopener" aria-label="Open the original five learning curves in a new tab">
+            <!-- Each viewBox frames a panel from the paper, with its original curves and uncertainty bands. -->
+            <svg role="img" aria-label="Hammer success over training" viewBox="145 0 252 168"><image href="media/learning-curves.svg" width="780.9045" height="363.9915"/></svg>
+            <svg role="img" aria-label="Push success over training" viewBox="18.5 192.8 252 168"><image href="media/learning-curves.svg" width="780.9045" height="363.9915"/></svg>
+            <svg role="img" aria-label="Stick-pull success over training" viewBox="398.5 0 252 168"><image href="media/learning-curves.svg" width="780.9045" height="363.9915"/></svg>
+            <svg role="img" aria-label="Push-back success over training" viewBox="272 192.8 252 168"><image href="media/learning-curves.svg" width="780.9045" height="363.9915"/></svg>
+            <svg role="img" aria-label="Shelf-place success over training" viewBox="525.5 192.8 252 168"><image href="media/learning-curves.svg" width="780.9045" height="363.9915"/></svg>
+          </a>
+          <figcaption>Shading shows one standard deviation across five seeds. Hard-5 includes the CW10 tasks where published MVR success was 50% or lower.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="results" class="tint">
+      <div class="measure">
+        <h2>Final policy performance</h2>
+        <div class="metrics">
+          <figure>
+            <h3>HumanoidBench H1</h3>
+            <p>Mean return across 9 tasks, 3 seeds</p>
+            <div><span>MVR</span><i style="--value:61.69%"></i><strong>616.9</strong></div>
+            <div><span>DRAVS</span><i style="--value:83.63%"></i><strong>836.3</strong></div>
+          </figure>
+          <figure>
+            <h3>MetaWorld CW10</h3>
+            <p>Mean success across 10 tasks, 5 seeds</p>
+            <div><span>MVR</span><i style="--value:54.00%"></i><strong>54%</strong></div>
+            <div><span>DRAVS</span><i style="--value:69.00%"></i><strong>69%</strong></div>
+          </figure>
+        </div>
+        <p class="source" id="ref-mvr">Each task carries equal weight. MVR results come from Luo et al., <cite>Multi-view Video Reward Shaping for Reinforcement Learning</cite>, ICLR 2026.</p>
+        <div class="ablation">
+          <div>
+            <h3>What each component adds</h3>
+            <p>We repeated the Hard-5 experiments with the same five seeds. Both changes improve on our 25% MVR reproduction. Together they reach <strong>44% success</strong>.</p>
+          </div>
+          <table aria-label="Mean final success on Hard-5">
+            <thead><tr><th scope="col">Visual reward</th><th scope="col">Uniform views</th><th scope="col">Adaptive views</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">State-wise</th><td>25%</td><td>31%</td></tr>
+              <tr><th scope="row">Direction-aware</th><td>34%</td><td><strong>44%</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="videos" class="wide">
+      <div class="gallery-intro">
+        <h2>Rollout comparisons</h2>
+        <div class="jump"><a href="#h1">HumanoidBench H1</a><a href="#metaworld">MetaWorld</a></div>
+      </div>
+      <p class="intro">Each pair shows MVR on the left and DRAVS on the right at matching time steps. Pause a video and switch cameras to inspect the same moment from another angle.</p>
+
+      <section class="benchmark" id="h1" aria-labelledby="h1-title">
+        <h3 id="h1-title">HumanoidBench H1</h3>
+        <div class="comparisons">
+          <article id="stair" data-task="stair" data-views="90 0 180" aria-labelledby="stair-title">
+            <h4 id="stair-title">Stair</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/stair/poster.jpg"
+                  aria-label="Stair. MVR on the left, DRAVS on the right." aria-describedby="stair-caption">
+                  <source src="media/stair/az90.mp4" type="video/mp4">
+                  <source src="media/stair/az90.webm" type="video/webm">
+                  <a href="media/stair/az90.mp4">Download the Stair comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="stair-caption">The MVR robot falls at the first step. The DRAVS robot keeps its balance as it climbs.</p>
+          </article>
+          <article id="sit-hard-contact" data-task="sit-hard-contact" data-views="90 0 180" aria-labelledby="sit-hard-contact-title">
+            <h4 id="sit-hard-contact-title">Sit Hard</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/sit-hard-contact/poster.jpg"
+                  aria-label="Sit Hard. MVR on the left, DRAVS on the right." aria-describedby="sit-hard-contact-caption">
+                  <source src="media/sit-hard-contact/az90.mp4" type="video/mp4">
+                  <source src="media/sit-hard-contact/az90.webm" type="video/webm">
+                  <a href="media/sit-hard-contact/az90.mp4">Download the Sit Hard comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="sit-hard-contact-caption">The chair tips over in the MVR trial. With DRAVS, the robot settles into the seat.</p>
+          </article>
+          <article id="slide-support" data-task="slide-support" data-views="90 0 180" aria-labelledby="slide-support-title">
+            <h4 id="slide-support-title">Slide</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/slide-support/poster.jpg"
+                  aria-label="Slide. MVR on the left, DRAVS on the right." aria-describedby="slide-support-caption">
+                  <source src="media/slide-support/az90.mp4" type="video/mp4">
+                  <source src="media/slide-support/az90.webm" type="video/webm">
+                  <a href="media/slide-support/az90.mp4">Download the Slide comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="slide-support-caption">The MVR robot loses its balance near the end of the slope. The DRAVS robot keeps its footing.</p>
+          </article>
+          <article id="stand-retention" data-task="stand-retention" data-views="90 0 180" aria-labelledby="stand-retention-title">
+            <h4 id="stand-retention-title">Stand</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/stand-retention/poster.jpg"
+                  aria-label="Stand. MVR on the left, DRAVS on the right." aria-describedby="stand-retention-caption">
+                  <source src="media/stand-retention/az90.mp4" type="video/mp4">
+                  <source src="media/stand-retention/az90.webm" type="video/webm">
+                  <a href="media/stand-retention/az90.mp4">Download the Stand comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="stand-retention-caption">The DRAVS robot stays upright. The MVR robot falls near the end of the trial.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="benchmark" id="metaworld" aria-labelledby="metaworld-title">
+        <h3 id="metaworld-title">MetaWorld</h3>
+        <div class="comparisons">
+          <article id="hammer" data-task="hammer" data-views="150" aria-labelledby="hammer-title">
+            <h4 id="hammer-title">Hammer</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/hammer/poster.jpg"
+                  aria-label="Hammer. MVR on the left, DRAVS on the right." aria-describedby="hammer-caption">
+                  <source src="media/hammer/az150.mp4" type="video/mp4">
+                  <source src="media/hammer/az150.webm" type="video/webm">
+                  <a href="media/hammer/az150.mp4">Download the Hammer comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="hammer-caption">The DRAVS robot drives the nail into the wood. The nail still protrudes in the MVR trial.</p>
+          </article>
+          <article id="push-back" data-task="push-back" data-views="0 225 305" aria-labelledby="push-back-title">
+            <h4 id="push-back-title">Push-back</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/push-back/poster.jpg"
+                  aria-label="Push-back. MVR on the left, DRAVS on the right." aria-describedby="push-back-caption">
+                  <source src="media/push-back/az0.mp4" type="video/mp4">
+                  <source src="media/push-back/az0.webm" type="video/webm">
+                  <a href="media/push-back/az0.mp4">Download the Push-back comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="push-back-caption">The block barely moves with MVR. With DRAVS, the gripper pushes it to the green target.</p>
+          </article>
+          <article id="push-wall" data-task="push-wall" data-views="200 330" aria-labelledby="push-wall-title">
+            <h4 id="push-wall-title">Push-wall</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/push-wall/poster.jpg"
+                  aria-label="Push-wall. MVR on the left, DRAVS on the right." aria-describedby="push-wall-caption">
+                  <source src="media/push-wall/az200.mp4" type="video/mp4">
+                  <source src="media/push-wall/az200.webm" type="video/webm">
+                  <a href="media/push-wall/az200.mp4">Download the Push-wall comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="push-wall-caption">Only the DRAVS policy moves the cylinder around the wall to reach the target in this pair.</p>
+          </article>
+          <article id="shelf-place" data-task="shelf-place" data-views="120 150" aria-labelledby="shelf-place-title">
+            <h4 id="shelf-place-title">Shelf-place</h4>
+            <div class="player">
+              <div class="frame">
+                <video controls muted playsinline loop preload="none" poster="media/shelf-place/poster.jpg"
+                  aria-label="Shelf-place. MVR on the left, DRAVS on the right." aria-describedby="shelf-place-caption">
+                  <source src="media/shelf-place/az120.mp4" type="video/mp4">
+                  <source src="media/shelf-place/az120.webm" type="video/webm">
+                  <a href="media/shelf-place/az120.mp4">Download the Shelf-place comparison</a>
+                </video>
+                <div class="labels" aria-hidden="true"><span>MVR</span><span>DRAVS</span></div>
+              </div>
+            </div>
+            <p class="caption" id="shelf-place-caption">DRAVS lifts the block to the shelf earlier in this trial. Both policies average 20% success on this task.</p>
+          </article>
+        </div>
+      </section>
+    </section>
+
+    <section class="measure" id="citation">
+      <div class="citation-heading">
+        <h2>BibTeX</h2>
+        <button id="copy" type="button" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 5V4a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h1"/></svg>
+          <span aria-live="polite">Copy</span>
+        </button>
+      </div>
+      <pre><code id="bibtex">@inproceedings{qian2027dravs,
+  title     = {{DRAVS}: Directional Visual Reward Learning with Adaptive View Selection},
+  author    = {Qian, Zekun and Han, Ruize and Feng, Wei and Hou, Junhui},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}</code></pre>
+    </section>
+  </main>
+
+  <footer class="measure"><a href="#top">Back to top</a></footer>
+
+  <template id="controls">
+    <div class="controls">
+      <button class="play" type="button" aria-label="Play">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M6 3v18l15-9Z"/><path class="pause" d="M5 4h5v16H5zM14 4h5v16h-5z"/></svg>
+      </button>
+      <input class="timeline" disabled type="range" min="0" max="1" step="0.01" value="0" aria-label="Video position">
+      <span class="time"></span>
+      <label class="speed">
+        <select aria-label="Playback speed" title="Playback speed">
+          <option value="0.25">0.25×</option>
+          <option value="0.5">0.5×</option>
+          <option value="1" selected>1×</option>
+          <option value="2">2×</option>
+        </select>
+      </label>
+      <div class="cameras" role="group" aria-label="Camera angle">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="13" height="14" rx="2"/><path d="m15 9 7-4v14l-7-4"/></svg>
+      </div>
+      <button class="expand" aria-label="Full screen" type="button">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg>
+      </button>
+    </div>
+  </template>
+</body>
+</html>
